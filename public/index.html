@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý Chi tiêu Cá nhân</title>
+  <style>
+    :root {
+      --primary: #4F46E5;
+      --primary-hover: #4338CA;
+      --bg: #F3F4F6;
+      --surface: #FFFFFF;
+      --text: #1F2937;
+      --text-light: #6B7280;
+      --border: #E5E7EB;
+      --danger: #EF4444;
+      --success: #10B981;
+      
+      --cat-an-uong: #F59E0B;
+      --cat-di-chuyen: #3B82F6;
+      --cat-mua-sam: #EC4899;
+      --cat-nha-o: #10B981;
+      --cat-khac: #6B7280;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+    
+    body { background-color: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+    
+    .container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+    
+    h1 { font-size: 24px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 10px; }
+    
+    .card { background: var(--surface); border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+    
+    /* Stats Section */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+    .stat-card { background: var(--surface); border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border-left: 4px solid var(--primary); }
+    .stat-card.danger { border-left-color: var(--danger); }
+    .stat-card.warning { border-left-color: #F59E0B; }
+    .stat-title { font-size: 14px; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    .stat-value { font-size: 28px; font-weight: 700; margin-top: 8px; }
+    .stat-subtitle { font-size: 13px; color: var(--text-light); margin-top: 4px; }
+
+    /* Form Section */
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 14px; font-weight: 500; }
+    .form-control { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; transition: border-color 0.2s; }
+    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+    .form-control.is-invalid { border-color: var(--danger); }
+    .invalid-feedback { font-size: 12px; color: var(--danger); display: none; }
+    .form-control.is-invalid + .invalid-feedback { display: block; }
+    
+    .expense-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: end; }
+    .btn { padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; font-size: 15px; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+    
+    /* Charts Section */
+    .charts-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .chart-container { position: relative; height: 300px; width: 100%; }
+    
+    /* Table Section */
+    .table-filters { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+    .table-responsive { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #F9FAFB; font-weight: 600; color: var(--text-light); font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+    tr:last-child td { border-bottom: none; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: white; display: inline-block; }
+    
+    .cat-badge-ăn-uống { background-color: var(--cat-an-uong); }
+    .cat-badge-di-chuyển { background-color: var(--cat-di-chuyen); }
+    .cat-badge-mua-sắm { background-color: var(--cat-mua-sam); }
+    .cat-badge-nhà-ở { background-color: var(--cat-nha-o); }
+    .cat-badge-khác { background-color: var(--cat-khac); }
+    
+    .text-right { text-align: right; }
+    .font-bold { font-weight: 700; }
+    .text-danger { color: var(--danger); }
+    
+    .btn-delete { background: #FEE2E2; color: var(--danger); border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; transition: background 0.2s; }
+    .btn-delete:hover { background: #FCA5A5; }
+    
+    .skeleton { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: skeletonLoading 1.5s infinite; height: 20px; border-radius: 4px; }
+    @keyframes skeletonLoading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .empty-state { padding: 40px; text-align: center; color: var(--text-light); font-style: italic; }
+
+    @media (max-width: 768px) {
+      .charts-wrapper { grid-template-columns: 1fr; }
+      .expense-form { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>💰 Quản lý Chi tiêu</h1>
+
+    <!-- 1. Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-title">Tổng tháng này</div>
+        <div class="stat-value" id="stat-month-total">0 đ</div>
+        <div class="stat-subtitle">Tháng hiện tại</div>
+      </div>
+      <div class="stat-card warning">
+        <div class="stat-title">Trung bình / ngày</div>
+        <div class="stat-value" id="stat-daily-avg">0 đ</div>
+        <div class="stat-subtitle">Trong tháng này</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-title">Tốn kém nhất</div>
+        <div class="stat-value" id="stat-top-cat-amount">0 đ</div>
+        <div class="stat-subtitle" id="stat-top-cat-name">-</div>
+      </div>
+    </div>
+
+    <!-- 2. Charts -->
+    <div class="charts-wrapper">
+      <div class="card">
+        <h3 style="margin-bottom: 16px; font-size: 16px;">Phân bổ danh mục</h3>
+        <div class="chart-container">
+          <canvas id="pieChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom: 16px; font-size: 16px;">Chi tiêu 12 tháng</h3>
+        <div class="chart-container">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Form -->
+    <div class="card">
+      <h3 style="margin-bottom: 16px; font-size: 16px;">Thêm chi tiêu mới</h3>
+      <form id="addForm" class="expense-form">
+        <div class="form-group">
+          <label>Ngày</label>
+          <input type="date" id="input-date" class="form-control" required>
+          <div class="invalid-feedback">Vui lòng chọn ngày</div>
+        </div>
+        <div class="form-group">
+          <label>Danh mục</label>
+          <select id="input-category" class="form-control" required>
+            <option value="Ăn uống">Ăn uống</option>
+            <option value="Di chuyển">Di chuyển</option>
+            <option value="Mua sắm">Mua sắm</option>
+            <option value="Nhà ở">Nhà ở</option>
+            <option value="Khác">Khác</option>
+          </select>
+          <div class="invalid-feedback">Vui lòng chọn danh mục</div>
+        </div>
+        <div class="form-group">
+          <label>Nội dung</label>
+          <input type="text" id="input-content" class="form-control" placeholder="Vd: Ăn trưa" required>
+          <div class="invalid-feedback">Vui lòng nhập nội dung</div>
+        </div>
+        <div class="form-group">
+          <label>Số tiền (VNĐ)</label>
+          <input type="number" id="input-amount" class="form-control" placeholder="0" min="1" required>
+          <div class="invalid-feedback">Vui lòng nhập số tiền hợp lệ (>0)</div>
+        </div>
+        <button type="submit" id="btn-submit" class="btn btn-primary">
+          <span>Thêm mới</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- 4. Table -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 16px;">
+        <h3 style="font-size: 16px;">Lịch sử chi tiêu</h3>
+        <div class="table-filters">
+          <input type="month" id="filter-month" class="form-control" style="width: auto;">
+          <select id="filter-category" class="form-control" style="width: auto;">
+            <option value="">Tất cả danh mục</option>
+            <option value="Ăn uống">Ăn uống</option>
+            <option value="Di chuyển">Di chuyển</option>
+            <option value="Mua sắm">Mua sắm</option>
+            <option value="Nhà ở">Nhà ở</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Ngày</th>
+              <th>Danh mục</th>
+              <th>Nội dung</th>
+              <th class="text-right">Số tiền</th>
+              <th class="text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <!-- Data will be rendered here -->
+          </tbody>
+          <tfoot id="table-foot" style="display: none;">
+            <tr>
+              <td colspan="3" class="text-right font-bold">Tổng cộng:</td>
+              <td class="text-right font-bold text-danger" id="table-total">0 đ</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Utils
+    const formatMoney = (amount) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+    const formatDate = (dateStr) => {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('vi-VN');
+    };
+    const slugify = (str) => str.toLowerCase().replace(/\s+/g, '-');
+
+    // UID Initialization
+    const USER_ID = localStorage.getItem('chi-tieu-uid') 
+      ?? (() => { 
+          const id = crypto.randomUUID(); 
+          localStorage.setItem('chi-tieu-uid', id); 
+          return id; 
+        })();
+
+    // API Layer
+    const BASE = '/api';
+
+    async function api(path, options = {}) {
+      const res = await fetch(BASE + path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'API Error');
+      }
+      return res.json();
+    }
+
+    const getExpenses = (filters) => {
+      const params = new URLSearchParams(filters);
+      Array.from(params.keys()).forEach(key => params.get(key) === '' && params.delete(key));
+      return api(`/getExpenses?user_id=${USER_ID}&${params.toString()}`);
+    };
+    const addExpense  = (data)    => api('/addExpense',  { method: 'POST', body: JSON.stringify({...data, user_id: USER_ID}) });
+    const deleteExp   = (id)      => api(`/deleteExpense?id=${id}&user_id=${USER_ID}`, { method: 'DELETE' });
+    const getStats    = ()        => api(`/getStats?user_id=${USER_ID}&year=${new Date().getFullYear()}`);
+
+    // DOM Elements
+    const addForm = document.getElementById('addForm');
+    const inputDate = document.getElementById('input-date');
+    const btnSubmit = document.getElementById('btn-submit');
+    const filterMonth = document.getElementById('filter-month');
+    const filterCategory = document.getElementById('filter-category');
+    const tableBody = document.getElementById('table-body');
+    const tableFoot = document.getElementById('table-foot');
+    const tableTotal = document.getElementById('table-total');
+
+    // State
+    let pieChartInstance = null;
+    let barChartInstance = null;
+
+    // Init values
+    inputDate.value = new Date().toISOString().split('T')[0];
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    filterMonth.value = currentMonth;
+
+    // Chart Colors
+    const categoryColors = {
+      'Ăn uống': '#F59E0B',
+      'Di chuyển': '#3B82F6',
+      'Mua sắm': '#EC4899',
+      'Nhà ở': '#10B981',
+      'Khác': '#6B7280'
+    };
+
+    // Functions
+    function renderSkeleton() {
+      tableBody.innerHTML = Array(3).fill(0).map(() => `
+        <tr>
+          <td><div class="skeleton" style="width: 80px;"></div></td>
+          <td><div class="skeleton" style="width: 100px;"></div></td>
+          <td><div class="skeleton" style="width: 150px;"></div></td>
+          <td class="text-right"><div class="skeleton" style="width: 100px; display: inline-block;"></div></td>
+          <td class="text-right"><div class="skeleton" style="width: 60px; display: inline-block;"></div></td>
+        </tr>
+      `).join('');
+      tableFoot.style.display = 'none';
+    }
+
+    function renderEmpty() {
+      tableBody.innerHTML = `<tr><td colspan="5" class="empty-state">Chưa có dữ liệu chi tiêu</td></tr>`;
+      tableFoot.style.display = 'none';
+    }
+
+    function drawCharts(stats) {
+      if (pieChartInstance) pieChartInstance.destroy();
+      if (barChartInstance) barChartInstance.destroy();
+
+      // Pie Chart
+      const pieCtx = document.getElementById('pieChart').getContext('2d');
+      const pieLabels = Object.keys(stats.byCategory);
+      const pieData = Object.values(stats.byCategory);
+      const pieBg = pieLabels.map(l => categoryColors[l] || categoryColors['Khác']);
+
+      pieChartInstance = new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+          labels: pieLabels,
+          datasets: [{ data: pieData, backgroundColor: pieBg, borderWidth: 0 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right' },
+            tooltip: {
+              callbacks: { label: (ctx) => formatMoney(ctx.raw) }
+            }
+          }
+        }
+      });
+
+      // Bar Chart
+      const barCtx = document.getElementById('barChart').getContext('2d');
+      barChartInstance = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Th 1', 'Th 2', 'Th 3', 'Th 4', 'Th 5', 'Th 6', 'Th 7', 'Th 8', 'Th 9', 'Th 10', 'Th 11', 'Th 12'],
+          datasets: [{
+            label: 'Tổng chi tiêu',
+            data: Object.values(stats.byMonth),
+            backgroundColor: '#4F46E5',
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { callback: (val) => new Intl.NumberFormat('vi-VN', { notation: "compact", compactDisplay: "short" }).format(val) }
+            }
+          },
+          plugins: {
+            tooltip: {
+              callbacks: { label: (ctx) => formatMoney(ctx.raw) }
+            }
+          }
+        }
+      });
+    }
+
+    async function loadData() {
+      renderSkeleton();
+      try {
+        const filters = {
+          month: filterMonth.value,
+          category: filterCategory.value
+        };
+        
+        const [expensesRes, statsRes] = await Promise.all([
+          getExpenses(filters),
+          getStats()
+        ]);
+
+        const expenses = expensesRes.data;
+        const stats = statsRes;
+
+        // Update Stats Cards
+        document.getElementById('stat-month-total').textContent = formatMoney(stats.monthTotal);
+        document.getElementById('stat-daily-avg').textContent = formatMoney(stats.dailyAvg);
+        document.getElementById('stat-top-cat-amount').textContent = formatMoney(stats.topCategory.amount);
+        document.getElementById('stat-top-cat-name').textContent = stats.topCategory.name;
+
+        // Update Charts
+        drawCharts(stats);
+
+        // Update Table
+        if (expenses.length === 0) {
+          renderEmpty();
+        } else {
+          let total = 0;
+          tableBody.innerHTML = expenses.map(exp => {
+            total += Number(exp.amount);
+            const badgeClass = `cat-badge-${slugify(exp.category)}`;
+            return `
+              <tr>
+                <td>${formatDate(exp.date)}</td>
+                <td><span class="badge ${badgeClass}">${exp.category}</span></td>
+                <td>${exp.content}</td>
+                <td class="text-right font-bold">${formatMoney(exp.amount)}</td>
+                <td class="text-right">
+                  <button class="btn-delete" onclick="handleDelete(${exp.id})">Xóa</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+          
+          tableTotal.textContent = formatMoney(total);
+          tableFoot.style.display = 'table-footer-group';
+        }
+
+      } catch (error) {
+        console.error("Lỗi khi tải dữ liệu:", error);
+        alert("Có lỗi xảy ra khi tải dữ liệu.");
+        renderEmpty();
+      }
+    }
+
+    // Event Listeners
+    addForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const date = document.getElementById('input-date').value;
+      const category = document.getElementById('input-category').value;
+      const content = document.getElementById('input-content').value.trim();
+      const amount = document.getElementById('input-amount').value;
+
+      let isValid = true;
+      if (!date) { document.getElementById('input-date').classList.add('is-invalid'); isValid = false; } else { document.getElementById('input-date').classList.remove('is-invalid'); }
+      if (!category) { document.getElementById('input-category').classList.add('is-invalid'); isValid = false; } else { document.getElementById('input-category').classList.remove('is-invalid'); }
+      if (!content) { document.getElementById('input-content').classList.add('is-invalid'); isValid = false; } else { document.getElementById('input-content').classList.remove('is-invalid'); }
+      if (!amount || amount <= 0) { document.getElementById('input-amount').classList.add('is-invalid'); isValid = false; } else { document.getElementById('input-amount').classList.remove('is-invalid'); }
+
+      if (!isValid) return;
+
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = '<span>Đang lưu...</span>';
+
+      try {
+        await addExpense({ date, category, content, amount: Number(amount) });
+        addForm.reset();
+        document.getElementById('input-date').value = new Date().toISOString().split('T')[0];
+        await loadData();
+      } catch (error) {
+        alert("Lỗi khi thêm chi tiêu: " + error.message);
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.innerHTML = '<span>Thêm mới</span>';
+      }
+    });
+
+    document.querySelectorAll('.form-control').forEach(el => {
+      el.addEventListener('input', () => el.classList.remove('is-invalid'));
+    });
+
+    filterMonth.addEventListener('change', loadData);
+    filterCategory.addEventListener('change', loadData);
+
+    window.handleDelete = async (id) => {
+      if (!confirm("Bạn có chắc chắn muốn xóa mục này?")) return;
+      try {
+        await deleteExp(id);
+        await loadData();
+      } catch (error) {
+        alert("Lỗi khi xóa chi tiêu: " + error.message);
+      }
+    };
+
+    // Initial load
+    loadData();
+  </script>
+</body>
+</html>
